@@ -1,0 +1,13 @@
+# build output
+bin/
+obj/
+publish/
+
+# Visual Studio / Rider / VS Code
+.vs/
+.idea/
+*.user
+*.suo
+
+# local notes data lives in %APPDATA%\StickyNoteIt, never in the repo
+notes.json

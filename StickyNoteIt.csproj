@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>StickyNoteIt</AssemblyName>
+    <RootNamespace>StickyNoteIt</RootNamespace>
+    <Version>0.1.0</Version>
+    <InformationalVersion>Dev 0.1</InformationalVersion>
+    <Product>StickyNoteIt</Product>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- DPI awareness is declared in the manifest because WPF needs it before any
+         WinForms bootstrap runs; WFAC010 only suggests the WinForms-side knob -->
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WinForms is pulled in only for the tray icon; leaving it in the global
+         usings would make Application, MessageBox and friends ambiguous with WPF -->
+    <Using Remove="System.Windows.Forms" />
+  </ItemGroup>
+
+</Project>
