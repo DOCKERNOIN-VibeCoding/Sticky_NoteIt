@@ -107,6 +107,13 @@ public partial class NoteWindow : Window
         DesktopPin.SetBounds(_handle, _layer, _note.X, _note.Y, _note.Width, _note.Height);
     }
 
+    /// <summary>
+    /// Re-places the window from its stored position. Called when the desktop
+    /// resizes, so a note that would now fall outside is pulled back into view.
+    /// </summary>
+    public void ReapplyBounds() =>
+        DesktopPin.SetBounds(_handle, _layer, _note.X, _note.Y, _note.Width, _note.Height);
+
     public void FocusEditor()
     {
         DesktopPin.ForceFocus(_handle);

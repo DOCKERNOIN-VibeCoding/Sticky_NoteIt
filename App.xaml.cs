@@ -17,6 +17,7 @@ public partial class App : Application
     private DispatcherTimer? _watchdog;
     private DispatcherTimer? _saveTimer;
     private IntPtr _layer;
+    private (int X, int Y, int Width, int Height) _layerBounds;
     private Mutex? _singleInstance;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -47,6 +48,7 @@ public partial class App : Application
         BuildTray();
 
         _layer = DesktopPin.FindDesktopLayer();
+        _layerBounds = DesktopPin.LayerBounds(_layer);
         foreach (Note note in _notes) OpenWindow(note);
 
         _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -131,10 +133,22 @@ public partial class App : Application
         if (layer != _layer)
         {
             _layer = layer;
+            _layerBounds = DesktopPin.LayerBounds(layer);
             foreach (NoteWindow window in _windows.Values.ToList()) TryClose(window);
             _windows.Clear();
             foreach (Note note in _notes) OpenWindow(note);
             return;
+        }
+
+        // A monitor was unplugged or the resolution changed. Notes outside the new
+        // desktop would be clipped away and unreachable, so place them all again -
+        // their stored positions are untouched, so the old layout comes back with
+        // the old display.
+        var bounds = DesktopPin.LayerBounds(layer);
+        if (bounds != _layerBounds)
+        {
+            _layerBounds = bounds;
+            foreach (NoteWindow window in _windows.Values) window.ReapplyBounds();
         }
 
         foreach (Note note in _notes)
@@ -175,7 +189,6 @@ public partial class App : Application
             Visible = true,
             ContextMenuStrip = menu,
         };
-        _tray.DoubleClick += (_, _) => AddNote();
     }
 
     private void OpenSettings()
