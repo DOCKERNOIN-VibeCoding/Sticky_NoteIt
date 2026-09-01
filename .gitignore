@@ -9,5 +9,7 @@ publish/
 *.user
 *.suo
 
-# local notes data lives in %APPDATA%\StickyNoteIt, never in the repo
+# portable data lives beside the built exe, never in the repo
+memo/
 notes.json
+settings.json

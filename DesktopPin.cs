@@ -42,6 +42,7 @@ internal static class DesktopPin
     [DllImport("user32.dll")] private static extern IntPtr SetFocus(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern IntPtr SetActiveWindow(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT point);
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
     [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
     [DllImport("user32.dll")] private static extern uint GetDpiForSystem();
 
@@ -127,6 +128,25 @@ internal static class DesktopPin
         uint foreignThread = GetWindowThreadProcessId(GetForegroundWindow(), out _);
         uint ownThread = GetCurrentThreadId();
         bool attached = foreignThread != ownThread && AttachThreadInput(foreignThread, ownThread, true);
+        SetActiveWindow(hwnd);
+        SetFocus(hwnd);
+        if (attached) AttachThreadInput(foreignThread, ownThread, false);
+    }
+
+    /// <summary>
+    /// Raises an ordinary top-level window of this app to the front. The app's own
+    /// windows live inside the desktop, so this process is rarely the foreground
+    /// one and a plain Activate() can leave the window buried.
+    /// </summary>
+    internal static void BringToFront(IntPtr hwnd)
+    {
+        if (!IsAlive(hwnd)) return;
+
+        uint foreignThread = GetWindowThreadProcessId(GetForegroundWindow(), out _);
+        uint ownThread = GetCurrentThreadId();
+        bool attached = foreignThread != ownThread && AttachThreadInput(foreignThread, ownThread, true);
+        BringWindowToTop(hwnd);
+        SetForegroundWindow(hwnd);
         SetActiveWindow(hwnd);
         SetFocus(hwnd);
         if (attached) AttachThreadInput(foreignThread, ownThread, false);

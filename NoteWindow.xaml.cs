@@ -1,6 +1,8 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 
 namespace StickyNoteIt;
 
@@ -39,9 +41,59 @@ public partial class NoteWindow : Window
         Editor.Text = note.Text;
         _loadingText = false;
 
+        ApplyColor();
+        Header.ContextMenu = BuildColorMenu();
+
         // A window living inside explorer's desktop is never the foreground window,
         // so every click has to hand keyboard focus over explicitly.
         PreviewMouseDown += (_, _) => DesktopPin.ForceFocus(_handle);
+    }
+
+    // ---- colour ------------------------------------------------------------
+
+    private void ApplyColor()
+    {
+        NoteColor color = NotePalette.Get(_note.Color);
+        Background = NotePalette.Brush(color.Body);
+        Header.Background = NotePalette.Brush(color.Header);
+        Edge.BorderBrush = NotePalette.Brush(color.Edge);
+        GripLines.Stroke = NotePalette.Brush(color.Edge);
+    }
+
+    private ContextMenu BuildColorMenu()
+    {
+        var menu = new ContextMenu();
+        foreach (NoteColor color in NotePalette.Colors)
+        {
+            NoteColor choice = color;
+            var item = new MenuItem
+            {
+                Header = choice.Name,
+                IsChecked = choice.Id == _note.Color,
+                Icon = new Border
+                {
+                    Width = 14,
+                    Height = 14,
+                    CornerRadius = new CornerRadius(2),
+                    Background = NotePalette.Brush(choice.Body),
+                    BorderBrush = NotePalette.Brush(choice.Edge),
+                    BorderThickness = new Thickness(1),
+                },
+            };
+            item.Click += (_, _) => ChangeColor(choice.Id);
+            menu.Items.Add(item);
+        }
+        return menu;
+    }
+
+    private void ChangeColor(string id)
+    {
+        if (_note.Color == id) return;
+        _note.Color = id;
+        _note.UpdatedAt = DateTime.UtcNow;
+        ApplyColor();
+        Header.ContextMenu = BuildColorMenu();   // rebuild so the tick follows the choice
+        NoteChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>False once explorer has torn the desktop layer down.</summary>

@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Threading;
 using Forms = System.Windows.Forms;
 
@@ -11,7 +12,8 @@ public partial class App : Application
     private readonly Dictionary<string, NoteWindow> _windows = new();
 
     private Forms.NotifyIcon? _tray;
-    private Forms.ToolStripMenuItem? _autoStartItem;
+    private SettingsWindow? _settingsWindow;
+    private Settings _settings = new();
     private DispatcherTimer? _watchdog;
     private DispatcherTimer? _saveTimer;
     private IntPtr _layer;
@@ -29,6 +31,12 @@ public partial class App : Application
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
+        _settings = SettingsStore.Load();
+        SettingsStore.Save(_settings);
+        // Re-applying also refreshes the recorded path, so autostart survives the
+        // portable folder being moved.
+        AutoStart.SetEnabled(_settings.RunAtStartup);
+
         _notes.AddRange(NoteStore.Load());
         if (_notes.Count == 0)
         {
@@ -36,7 +44,6 @@ public partial class App : Application
             NoteStore.Save(_notes);
         }
 
-        AutoStart.SetEnabled(true);
         BuildTray();
 
         _layer = DesktopPin.FindDesktopLayer();
@@ -72,7 +79,14 @@ public partial class App : Application
         int x = Math.Min(area.Left + (int)(150 * scale) + step * slot, area.Right - width - 10);
         int y = Math.Min(area.Top + (int)(120 * scale) + step * slot, area.Bottom - height - 10);
 
-        return new Note { X = Math.Max(area.Left, x), Y = Math.Max(area.Top, y), Width = width, Height = height };
+        return new Note
+        {
+            X = Math.Max(area.Left, x),
+            Y = Math.Max(area.Top, y),
+            Width = width,
+            Height = height,
+            Color = _settings.DefaultNoteColor,
+        };
     }
 
     private void AddNote()
@@ -150,16 +164,7 @@ public partial class App : Application
     {
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("새 메모", null, (_, _) => AddNote());
-        menu.Items.Add(new Forms.ToolStripSeparator());
-
-        _autoStartItem = new Forms.ToolStripMenuItem("Windows 시작 시 실행")
-        {
-            CheckOnClick = true,
-            Checked = AutoStart.IsEnabled,
-        };
-        _autoStartItem.CheckedChanged += (_, _) => AutoStart.SetEnabled(_autoStartItem!.Checked);
-        menu.Items.Add(_autoStartItem);
-
+        menu.Items.Add("설정", null, (_, _) => OpenSettings());
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("종료", null, (_, _) => ExitApp());
 
@@ -171,6 +176,25 @@ public partial class App : Application
             ContextMenuStrip = menu,
         };
         _tray.DoubleClick += (_, _) => AddNote();
+    }
+
+    private void OpenSettings()
+    {
+        if (_settingsWindow is not null)
+        {
+            DesktopPin.BringToFront(new WindowInteropHelper(_settingsWindow).Handle);
+            return;
+        }
+
+        var window = new SettingsWindow(_settings);
+        window.SettingsChanged += (_, _) =>
+        {
+            SettingsStore.Save(_settings);
+            AutoStart.SetEnabled(_settings.RunAtStartup);
+        };
+        window.Closed += (_, _) => _settingsWindow = null;
+        _settingsWindow = window;
+        window.Show();
     }
 
     private static Icon BuildTrayIcon()

@@ -3,13 +3,10 @@ using System.Text.Json;
 
 namespace StickyNoteIt;
 
-/// <summary>Loads and saves the notes file in %APPDATA%\StickyNoteIt.</summary>
+/// <summary>Loads and saves notes.json from the portable memo folder.</summary>
 internal static class NoteStore
 {
-    private static readonly string Folder =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "StickyNoteIt");
-
-    private static readonly string FilePath = Path.Combine(Folder, "notes.json");
+    private static string FilePath => Storage.NotesFile;
 
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
@@ -33,7 +30,7 @@ internal static class NoteStore
     {
         try
         {
-            Directory.CreateDirectory(Folder);
+            Storage.EnsureMemoFolder();
             string temp = FilePath + ".tmp";
             File.WriteAllText(temp, JsonSerializer.Serialize(notes, Options));
             File.Move(temp, FilePath, overwrite: true);

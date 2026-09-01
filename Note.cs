@@ -12,6 +12,9 @@ public sealed class Note
     public int Width { get; set; }
     public int Height { get; set; }
 
+    /// <summary>Palette id from <see cref="NotePalette"/>, e.g. "yellow".</summary>
+    public string Color { get; set; } = NotePalette.DefaultId;
+
     /// <summary>UTC time of the last edit.</summary>
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

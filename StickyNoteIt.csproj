@@ -9,8 +9,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>StickyNoteIt</AssemblyName>
     <RootNamespace>StickyNoteIt</RootNamespace>
-    <Version>0.1.0</Version>
-    <InformationalVersion>Dev 0.1</InformationalVersion>
+    <Version>0.2.0</Version>
+    <InformationalVersion>Dev 0.2</InformationalVersion>
     <Product>StickyNoteIt</Product>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- DPI awareness is declared in the manifest because WPF needs it before any
@@ -19,9 +19,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- WinForms is pulled in only for the tray icon; leaving it in the global
-         usings would make Application, MessageBox and friends ambiguous with WPF -->
+    <!-- WinForms is pulled in only for the tray icon; leaving these in the global
+         usings would make Application, MessageBox and Color ambiguous with WPF.
+         App.xaml.cs, which draws the tray icon, imports System.Drawing itself. -->
     <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
   </ItemGroup>
 
 </Project>
