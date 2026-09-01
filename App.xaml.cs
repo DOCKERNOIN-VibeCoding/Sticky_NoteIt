@@ -355,22 +355,16 @@ public partial class App : Application
         window.Show();
     }
 
+    /// <summary>
+    /// The app icon, at the size the notification area asked for. The .ico carries
+    /// a frame per size and <see cref="Icon(Stream, Size)"/> picks the nearest one;
+    /// handing over the 256 and letting Windows shrink it leaves the mascot a smudge.
+    /// </summary>
     private static Icon BuildTrayIcon()
     {
-        using var bitmap = new Bitmap(32, 32);
-        using (Graphics g = Graphics.FromImage(bitmap))
-        {
-            g.Clear(Color.Transparent);
-            using var body = new SolidBrush(Color.FromArgb(247, 227, 107));
-            using var edge = new Pen(Color.FromArgb(150, 130, 40));
-            using var rule = new Pen(Color.FromArgb(120, 105, 35));
-            g.FillRectangle(body, 3, 4, 26, 25);
-            g.DrawRectangle(edge, 3, 4, 26, 25);
-            g.DrawLine(rule, 8, 13, 24, 13);
-            g.DrawLine(rule, 8, 18, 24, 18);
-            g.DrawLine(rule, 8, 23, 19, 23);
-        }
-        return Icon.FromHandle(bitmap.GetHicon());
+        var at = new Uri("pack://application:,,,/assets/app.ico");
+        using var stream = GetResourceStream(at)!.Stream;
+        return new Icon(stream, Forms.SystemInformation.SmallIconSize);
     }
 
     private void ExitApp()

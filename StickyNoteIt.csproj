@@ -9,14 +9,31 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>StickyNoteIt</AssemblyName>
     <RootNamespace>StickyNoteIt</RootNamespace>
-    <Version>0.3.0</Version>
-    <InformationalVersion>Dev 0.3</InformationalVersion>
+    <Version>1.0.0</Version>
+    <InformationalVersion>1.0</InformationalVersion>
     <Product>StickyNoteIt</Product>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>assets\app.ico</ApplicationIcon>
     <!-- DPI awareness is declared in the manifest because WPF needs it before any
          WinForms bootstrap runs; WFAC010 only suggests the WinForms-side knob -->
     <NoWarn>$(NoWarn);WFAC010</NoWarn>
+
+    <!-- One file to carry around. A portable app that spreads four support files
+         beside its exe is only portable on paper, so the app assembly, .deps.json
+         and .runtimeconfig.json are bundled into the exe and the symbols go inside
+         it too. Framework-dependent on purpose: bundling the runtime as well would
+         turn a 150 KB exe into a ~160 MB one to save installing the runtime once. -->
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>false</SelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <DebugType>embedded</DebugType>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Also the tray icon and every window's icon, read back at run time from
+         pack://application:,,,/assets/app.ico -->
+    <Resource Include="assets\app.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- WinForms is pulled in only for the tray icon; leaving these in the global
