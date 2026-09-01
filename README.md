@@ -101,7 +101,7 @@ dotnet publish -c Release -o publish
 
 ## 다음 단계 (예정)
 
-- **코르크보드와 Storage Bin** — 아이콘을 누르면 코르크보드가 뜨고, 바탕화면 메모들이 그
+- **코르크보드와 Storage Bin** — 트레이 아이콘을 누르면 코르크보드가 뜨고, 바탕화면 메모들이 그
   위에 붙어 보인다. 오른쪽 아래 Storage Bin에 끌어다 놓으면 보관되고, Bin을 누르면
   보관된 메모를 다시 꺼낼 수 있다. 설계 방향은 [개발노트](docs/devnote-corkboard.md) 참고.
 - **구글 계정 동기화** — 로그인하면 폰과 메모를 공유 (Google Keep 위젯처럼).
