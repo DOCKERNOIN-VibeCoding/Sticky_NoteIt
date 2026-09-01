@@ -1,0 +1,45 @@
+<Window x:Class="StickyNoteIt.CloseNoteDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="메모 닫기"
+        Width="430" SizeToContent="Height"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        WindowStartupLocation="CenterScreen"
+        FontFamily="Malgun Gothic, Segoe UI"
+        Background="#FCFBF4">
+
+    <Window.Resources>
+        <Style x:Key="Choice" TargetType="Button">
+            <Setter Property="MinWidth" Value="88" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Margin" Value="8,0,0,0" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+    </Window.Resources>
+
+    <StackPanel Margin="22,20,22,16">
+        <TextBlock Text="이 메모에 내용이 있습니다. 어떻게 할까요?"
+                   FontSize="14" Foreground="#3A362C" TextWrapping="Wrap" />
+
+        <Border x:Name="PreviewBox" Margin="0,14,0,0" Padding="12,10" CornerRadius="3" BorderThickness="1">
+            <TextBlock x:Name="PreviewText" FontSize="12.5" Foreground="#33312A"
+                       TextWrapping="Wrap" MaxHeight="90" />
+        </Border>
+
+        <TextBlock Margin="0,12,0,0" FontSize="12" Foreground="#8A8574" TextWrapping="Wrap"
+                   Text="삭제하면 되돌릴 수 없습니다. 보관하면 내용은 남고 바탕화면에서만 사라지며, 트레이 아이콘의 보관함에서 다시 꺼낼 수 있습니다." />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+            <Button x:Name="DeleteButton" Style="{StaticResource Choice}" Content="삭제"
+                    Foreground="#A32A2A" Click="Delete_Click" />
+            <Button x:Name="CancelButton" Style="{StaticResource Choice}" Content="아니오"
+                    IsCancel="True" IsDefault="True" Click="Cancel_Click" />
+            <Button x:Name="ArchiveButton" Style="{StaticResource Choice}" Content="보관"
+                    Click="Archive_Click" />
+        </StackPanel>
+    </StackPanel>
+</Window>

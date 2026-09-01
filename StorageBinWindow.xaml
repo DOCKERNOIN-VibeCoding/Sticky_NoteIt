@@ -1,0 +1,59 @@
+<Window x:Class="StickyNoteIt.StorageBinWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="StickyNoteIt 보관함"
+        Width="520" Height="480"
+        WindowStartupLocation="CenterScreen"
+        FontFamily="Malgun Gothic, Segoe UI"
+        Background="#FCFBF4">
+
+    <Grid Margin="20,16,20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock x:Name="CountText" FontSize="13" FontWeight="SemiBold" Foreground="#5C5545" />
+            <TextBlock Margin="0,4,0,0" FontSize="12" Foreground="#8A8574" TextWrapping="Wrap"
+                       Text="보관한 메모는 바탕화면에서만 사라진 것이고 내용은 그대로 남아 있습니다." />
+        </StackPanel>
+
+        <TextBlock x:Name="EmptyText" Grid.Row="1" FontSize="13" Foreground="#8A8574"
+                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                   Text="보관한 메모가 없습니다." Visibility="Collapsed" />
+
+        <ScrollViewer x:Name="ListScroller" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="ItemList">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Margin="0,0,4,8" Padding="12,10" CornerRadius="3" BorderThickness="1"
+                                Background="{Binding Body}" BorderBrush="{Binding Edge}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                                    <TextBlock Text="{Binding Preview}" FontSize="13" Foreground="#33312A"
+                                               TextWrapping="Wrap" MaxHeight="56" />
+                                    <TextBlock Text="{Binding ArchivedText}" FontSize="11" Foreground="#7C7666"
+                                               Margin="0,6,0,0" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <Button Content="다시 붙이기" Padding="10,4" FontSize="12" Cursor="Hand"
+                                            Tag="{Binding Note}" Click="Restore_Click" />
+                                    <Button Content="영구 삭제" Padding="10,4" FontSize="12" Cursor="Hand"
+                                            Margin="0,6,0,0" Foreground="#A32A2A"
+                                            Tag="{Binding Note}" Click="Purge_Click" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </Grid>
+</Window>

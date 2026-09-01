@@ -8,11 +8,23 @@ namespace StickyNoteIt;
 
 public partial class App : Application
 {
+    /// <summary>
+    /// How many notes may exist at once, the storage bin's included. The board
+    /// shows six in slots of their own and cascades the rest over the seventh, so
+    /// an unbounded count would eventually cascade off the board.
+    ///
+    /// Counting the bin's notes too means archiving never frees a slot, and
+    /// restoring one never needs one - only making a new note can hit the ceiling.
+    /// </summary>
+    private const int MaxNotes = 12;
+
     private readonly List<Note> _notes = new();
     private readonly Dictionary<string, NoteWindow> _windows = new();
 
     private Forms.NotifyIcon? _tray;
     private SettingsWindow? _settingsWindow;
+    private StorageBinWindow? _binWindow;
+    private BoardWindow? _boardWindow;
     private Settings _settings = new();
     private DispatcherTimer? _watchdog;
     private DispatcherTimer? _saveTimer;
@@ -49,7 +61,7 @@ public partial class App : Application
 
         _layer = DesktopPin.FindDesktopLayer();
         _layerBounds = DesktopPin.LayerBounds(_layer);
-        foreach (Note note in _notes) OpenWindow(note);
+        foreach (Note note in OnDesktop()) OpenWindow(note);
 
         _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _saveTimer.Tick += (_, _) =>
@@ -93,17 +105,100 @@ public partial class App : Application
 
     private void AddNote()
     {
+        if (IsFull()) return;
+
         Note note = NewNoteModel();
         _notes.Add(note);
         OpenWindow(note)?.FocusEditor();
         ScheduleSave();
     }
 
+    /// <summary>
+    /// The notes that belong on the desktop. Archived ones are skipped here *and*
+    /// in the watchdog - miss either one and the watchdog puts an archived note
+    /// back on screen two seconds later.
+    /// </summary>
+    private IEnumerable<Note> OnDesktop() => _notes.Where(n => !n.Archived);
+
+    /// <summary>
+    /// Getting a note out of the way, from the note itself or from a board card.
+    /// Both ask the same question, so the asking lives here rather than in either
+    /// window.
+    /// </summary>
+    private void CloseNote(Note note)
+    {
+        // An empty note holds nothing to lose, so it just goes.
+        if (string.IsNullOrWhiteSpace(note.Text))
+        {
+            DeleteNote(note);
+            return;
+        }
+
+        switch (CloseNoteDialog.Ask(note))
+        {
+            case CloseNoteChoice.Delete:
+                DeleteNote(note);
+                break;
+            case CloseNoteChoice.Archive:
+                ArchiveNote(note);
+                break;
+        }
+    }
+
     private void DeleteNote(Note note)
     {
         _notes.RemoveAll(n => n.Id == note.Id);
-        if (_windows.Remove(note.Id, out NoteWindow? window)) TryClose(window);
+        CloseWindowFor(note);
         NoteStore.Save(_notes);
+        RefreshViews();
+    }
+
+    /// <summary>Takes the note off the desktop but keeps it: the storage bin.</summary>
+    private void ArchiveNote(Note note)
+    {
+        note.Archived = true;
+        note.ArchivedAt = DateTime.UtcNow;
+        CloseWindowFor(note);
+        NoteStore.Save(_notes);
+        RefreshViews();
+    }
+
+    private void RestoreNote(Note note)
+    {
+        note.Archived = false;
+        note.ArchivedAt = null;
+        // Its stored position may be off a display that has since gone; SetBounds
+        // clamps it back into the desktop layer.
+        OpenWindow(note);
+        NoteStore.Save(_notes);
+        RefreshViews();
+    }
+
+    /// <summary>The board and the bin both read the note list, so they refresh together.</summary>
+    private void RefreshViews()
+    {
+        _binWindow?.Refresh();
+        _boardWindow?.Refresh();
+    }
+
+    /// <summary>Says so, and tells the user, when there is no room for another note.</summary>
+    private bool IsFull()
+    {
+        if (_notes.Count < MaxNotes) return false;
+
+        MessageBox.Show(
+            $"메모는 보관함에 있는 것까지 합쳐 최대 {MaxNotes}개까지만 만들 수 있습니다."
+            + Environment.NewLine
+            + "쓰지 않는 메모를 삭제한 뒤 다시 시도해 주세요.",
+            "메모 개수 제한",
+            MessageBoxButton.OK,
+            MessageBoxImage.Information);
+        return true;
+    }
+
+    private void CloseWindowFor(Note note)
+    {
+        if (_windows.Remove(note.Id, out NoteWindow? window)) TryClose(window);
     }
 
     private NoteWindow? OpenWindow(Note note)
@@ -112,7 +207,7 @@ public partial class App : Application
 
         var window = new NoteWindow(note, _layer);
         window.NewNoteRequested += (_, _) => AddNote();
-        window.DeleteRequested += (_, _) => DeleteNote(note);
+        window.CloseRequested += (_, _) => CloseNote(note);
         window.NoteChanged += (_, _) => ScheduleSave();
         window.Closed += (_, _) =>
         {
@@ -136,7 +231,7 @@ public partial class App : Application
             _layerBounds = DesktopPin.LayerBounds(layer);
             foreach (NoteWindow window in _windows.Values.ToList()) TryClose(window);
             _windows.Clear();
-            foreach (Note note in _notes) OpenWindow(note);
+            foreach (Note note in OnDesktop()) OpenWindow(note);
             return;
         }
 
@@ -151,7 +246,7 @@ public partial class App : Application
             foreach (NoteWindow window in _windows.Values) window.ReapplyBounds();
         }
 
-        foreach (Note note in _notes)
+        foreach (Note note in OnDesktop())
             if (!_windows.TryGetValue(note.Id, out NoteWindow? window) || !window.IsAlive)
             {
                 if (window is not null) TryClose(window);
@@ -178,7 +273,9 @@ public partial class App : Application
     {
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("새 메모", null, (_, _) => AddNote());
+        Forms.ToolStripItem bin = menu.Items.Add("보관함", null, (_, _) => OpenStorageBin());
         menu.Items.Add("설정", null, (_, _) => OpenSettings());
+        menu.Opening += (_, _) => bin.Text = $"보관함 ({_notes.Count(n => n.Archived)})";
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("종료", null, (_, _) => ExitApp());
 
@@ -189,6 +286,54 @@ public partial class App : Application
             Visible = true,
             ContextMenuStrip = menu,
         };
+
+        // Left click opens the board; the right button belongs to the menu above.
+        _tray.MouseClick += (_, e) =>
+        {
+            if (e.Button == Forms.MouseButtons.Left) OpenBoard();
+        };
+    }
+
+    private void OpenBoard()
+    {
+        if (_boardWindow is not null)
+        {
+            _boardWindow.Refresh();
+            DesktopPin.BringToFront(new WindowInteropHelper(_boardWindow).Handle);
+            return;
+        }
+
+        var window = new BoardWindow(_notes);
+        window.NoteActivated += (_, note) =>
+        {
+            window.Close();
+            if (_windows.TryGetValue(note.Id, out NoteWindow? note_window)) note_window.FocusEditor();
+        };
+        window.NoteCloseRequested += (_, note) => CloseNote(note);
+        // Dropping on the bin is already the user saying "keep this", so it archives
+        // straight away rather than asking again.
+        window.NoteArchiveRequested += (_, note) => ArchiveNote(note);
+        window.BinActivated += (_, _) => OpenStorageBin();
+        window.Closed += (_, _) => _boardWindow = null;
+        _boardWindow = window;
+        window.Show();
+    }
+
+    private void OpenStorageBin()
+    {
+        if (_binWindow is not null)
+        {
+            _binWindow.Refresh();
+            DesktopPin.BringToFront(new WindowInteropHelper(_binWindow).Handle);
+            return;
+        }
+
+        var window = new StorageBinWindow(_notes);
+        window.RestoreRequested += (_, note) => RestoreNote(note);
+        window.PurgeRequested += (_, note) => DeleteNote(note);
+        window.Closed += (_, _) => _binWindow = null;
+        _binWindow = window;
+        window.Show();
     }
 
     private void OpenSettings()

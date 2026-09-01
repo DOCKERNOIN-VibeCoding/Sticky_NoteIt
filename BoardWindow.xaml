@@ -1,0 +1,42 @@
+<Window x:Class="StickyNoteIt.BoardWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="StickyNoteIt 보드"
+        SizeToContent="WidthAndHeight"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        UseLayoutRounding="True"
+        FontFamily="Malgun Gothic, Segoe UI"
+        Background="#B98A57">
+
+    <Grid Margin="22,18,22,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- cards are placed by code: the grid slots and the pile need absolute positions -->
+        <Canvas x:Name="Board" Grid.Row="0" Width="848"
+                HorizontalAlignment="Center" VerticalAlignment="Top" />
+
+        <!-- kept narrow so it does not run under the bin on the right -->
+        <TextBlock x:Name="EmptyText" Grid.Row="0"
+                   Text="빈 보드입니다. 트레이 아이콘을 오른쪽 클릭해 새 메모를 붙여 보세요."
+                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                   MaxWidth="400" TextWrapping="Wrap" TextAlignment="Center" LineHeight="24"
+                   FontSize="14" Foreground="#FBF4E6" Opacity="0.75" Visibility="Collapsed" />
+
+        <!-- chalked on the frame: Segoe Print is the handwriting face Windows ships -->
+        <TextBlock Grid.Row="1" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="2,6,0,0"
+                   FontFamily="Segoe Print, Segoe Script, Comic Sans MS"
+                   FontSize="13" LineHeight="18" Foreground="#FBF4E6" Opacity="0.82">
+            Drag a note onto the Storage Bin<LineBreak />
+            to keep it without deleting it.
+        </TextBlock>
+
+        <!-- right, not centre: the chalked line on the left is 420 wide and would meet it -->
+        <TextBlock Grid.Row="1" Text="ⓒ2026 DOCKERNOIN"
+                   HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,6,2,0"
+                   FontSize="11" Foreground="#4A3115" />
+    </Grid>
+</Window>

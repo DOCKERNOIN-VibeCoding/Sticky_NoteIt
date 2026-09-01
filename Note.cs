@@ -17,4 +17,12 @@ public sealed class Note
 
     /// <summary>UTC time of the last edit.</summary>
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>
+    /// Put away in the storage bin: the text is kept, but no desktop window is
+    /// made for it. Archived notes stay in notes.json alongside the visible ones.
+    /// </summary>
+    public bool Archived { get; set; }
+
+    public DateTime? ArchivedAt { get; set; }
 }

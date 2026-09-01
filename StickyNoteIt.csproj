@@ -9,8 +9,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>StickyNoteIt</AssemblyName>
     <RootNamespace>StickyNoteIt</RootNamespace>
-    <Version>0.2.0</Version>
-    <InformationalVersion>Dev 0.2</InformationalVersion>
+    <Version>0.3.0</Version>
+    <InformationalVersion>Dev 0.3</InformationalVersion>
     <Product>StickyNoteIt</Product>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- DPI awareness is declared in the manifest because WPF needs it before any

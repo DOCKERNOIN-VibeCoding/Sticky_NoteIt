@@ -22,7 +22,10 @@ public partial class NoteWindow : Window
     private readonly int _minHeight;
 
     public event EventHandler? NewNoteRequested;
-    public event EventHandler? DeleteRequested;
+
+    /// <summary>The user wants this note off the desktop; the app asks how.</summary>
+    public event EventHandler? CloseRequested;
+
     public event EventHandler? NoteChanged;
 
     public Note Note => _note;
@@ -131,19 +134,8 @@ public partial class NoteWindow : Window
 
     private void NewButton_Click(object sender, RoutedEventArgs e) => NewNoteRequested?.Invoke(this, EventArgs.Empty);
 
-    private void DeleteButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (!string.IsNullOrWhiteSpace(_note.Text))
-        {
-            var answer = MessageBox.Show(
-                "이 메모를 삭제할까요? 되돌릴 수 없습니다.",
-                "메모 삭제",
-                MessageBoxButton.OKCancel,
-                MessageBoxImage.Warning);
-            if (answer != MessageBoxResult.OK) return;
-        }
-        DeleteRequested?.Invoke(this, EventArgs.Empty);
-    }
+    private void DeleteButton_Click(object sender, RoutedEventArgs e) =>
+        CloseRequested?.Invoke(this, EventArgs.Empty);
 
     // ---- dragging by the title bar ----------------------------------------
     // The note is a child of explorer's desktop, so WPF's DragMove does not

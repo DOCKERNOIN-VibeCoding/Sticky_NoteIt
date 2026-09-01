@@ -53,7 +53,7 @@
                     <Button x:Name="NewButton" Style="{StaticResource HeaderButton}" Content="+"
                             ToolTip="새 메모" Click="NewButton_Click" />
                     <Button x:Name="DeleteButton" Style="{StaticResource HeaderButton}" Content="✕"
-                            ToolTip="이 메모 삭제" Click="DeleteButton_Click" />
+                            ToolTip="이 메모 치우기 (삭제 또는 보관)" Click="DeleteButton_Click" />
                 </StackPanel>
             </Grid>
 

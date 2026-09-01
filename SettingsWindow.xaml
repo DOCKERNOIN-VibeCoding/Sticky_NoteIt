@@ -68,6 +68,8 @@
 
         <TextBlock x:Name="VersionText" Grid.Row="5" HorizontalAlignment="Left" VerticalAlignment="Center"
                    FontSize="12" Foreground="#A19C89" />
+        <TextBlock Grid.Row="5" Text="ⓒ2026 DOCKERNOIN" HorizontalAlignment="Center" VerticalAlignment="Center"
+                   FontSize="11" Foreground="#A19C89" />
         <Button Grid.Row="5" Content="닫기" HorizontalAlignment="Right" Padding="22,6"
                 IsDefault="True" IsCancel="True" Click="Close_Click" />
     </Grid>
