@@ -9,8 +9,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>StickyNoteIt</AssemblyName>
     <RootNamespace>StickyNoteIt</RootNamespace>
-    <Version>1.0.0</Version>
-    <InformationalVersion>1.0</InformationalVersion>
+    <Version>1.1.0</Version>
+    <InformationalVersion>1.1</InformationalVersion>
     <Product>StickyNoteIt</Product>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>assets\app.ico</ApplicationIcon>

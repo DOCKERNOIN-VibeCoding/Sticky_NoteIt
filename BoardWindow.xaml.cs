@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
@@ -113,6 +114,15 @@ public partial class BoardWindow : Window
         };
 
         Refresh();
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        // the app's note windows live inside explorer's desktop, so this process is
+        // rarely the foreground one - push the board to the front explicitly, or it
+        // opens behind whatever the user was working in
+        DesktopPin.BringToFront(new WindowInteropHelper(this).Handle);
     }
 
     /// <summary>
@@ -366,9 +376,13 @@ public partial class BoardWindow : Window
             ClipToBounds = true,
             Effect = CardShadow,
             Cursor = Cursors.Hand,
-            ToolTip = "클릭하면 앞으로 · 더블클릭하면 바탕화면의 메모로 · 끌어서 Storage Bin에 보관",
+            ToolTip = BuildCardTip(note, color),
             Child = grid,
         };
+
+        // Long enough to read a full note rather than the few seconds a label needs.
+        ToolTipService.SetShowDuration(card, 60000);
+        ToolTipService.SetInitialShowDelay(card, 400);
 
         // A press could still turn out to be a click, a double-click or the start of
         // a drag, so it only arms the drag; the move decides.
@@ -426,6 +440,70 @@ public partial class BoardWindow : Window
             }
         };
         return card;
+    }
+
+    /// <summary>
+    /// What hovering a card shows: the whole note. A card is 200x150 and clips
+    /// whatever does not fit, which is enough to tell one note from another but not
+    /// to read one - and reading is what a glance at the board is usually for.
+    ///
+    /// Painted in the note's own colours so the tip reads as that note rather than
+    /// as a label about it; the default tooltip chrome is cleared out from under it.
+    /// </summary>
+    private static ToolTip BuildCardTip(Note note, NoteColor color)
+    {
+        var stack = new StackPanel { MaxWidth = 420 };
+
+        stack.Children.Add(string.IsNullOrWhiteSpace(note.Text)
+            ? new TextBlock
+            {
+                Text = "빈 메모",
+                FontSize = 12.5,
+                FontStyle = FontStyles.Italic,
+                Foreground = NotePalette.Brush("#8A8574"),
+            }
+            : new TextBlock
+            {
+                Text = note.Text,
+                FontSize = 12.5,
+                LineHeight = 19,
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = NotePalette.Brush("#33312A"),
+            });
+
+        // The hint the tooltip used to carry on its own. It stays, under a rule, so
+        // the card keeps telling a first-time user what it can do.
+        stack.Children.Add(new Border
+        {
+            Margin = new Thickness(0, 9, 0, 0),
+            Padding = new Thickness(0, 7, 0, 0),
+            BorderBrush = NotePalette.Brush(color.Edge),
+            BorderThickness = new Thickness(0, 1, 0, 0),
+            Child = new TextBlock
+            {
+                Text = "더블클릭하면 바탕화면 메모로 / 보관은 끌어서 Storage Bin으로",
+                FontSize = 11,
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = NotePalette.Brush("#7C7259"),
+            },
+        });
+
+        return new ToolTip
+        {
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            Padding = new Thickness(0),
+            HasDropShadow = true,
+            Content = new Border
+            {
+                Background = NotePalette.Brush(color.Body),
+                BorderBrush = NotePalette.Brush(color.Edge),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(3),
+                Padding = new Thickness(11, 9, 11, 10),
+                Child = stack,
+            },
+        };
     }
 
     private void ShowGhost(Border card, Vector grabbedAt)

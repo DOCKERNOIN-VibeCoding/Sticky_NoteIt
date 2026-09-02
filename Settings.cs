@@ -9,6 +9,12 @@ public sealed class Settings
 
     /// <summary>Palette id applied to newly created notes.</summary>
     public string DefaultNoteColor { get; set; } = NotePalette.DefaultId;
+
+    /// <summary>Whether the system-wide shortcut that opens the board is taken.</summary>
+    public bool BoardHotKeyEnabled { get; set; } = true;
+
+    /// <summary>Which shortcut, by <see cref="HotKeyChoices"/> id.</summary>
+    public string BoardHotKey { get; set; } = HotKeyChoices.DefaultId;
 }
 
 internal static class SettingsStore

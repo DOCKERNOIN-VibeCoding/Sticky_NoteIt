@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="StickyNoteIt 설정"
         Icon="/assets/app.ico"
-        Width="520" Height="450"
+        Width="520" Height="580"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen"
         FontFamily="Malgun Gothic, Segoe UI"
@@ -50,8 +50,24 @@
                        Text="이미 붙여둔 메모는 제목 표시줄을 오른쪽 클릭해 각각 바꿀 수 있습니다." />
         </StackPanel>
 
-        <!-- storage -->
+        <!-- board shortcut -->
         <StackPanel Grid.Row="2" Margin="0,22,0,0">
+            <TextBlock Text="코르크보드 단축키" Style="{StaticResource SectionTitle}" />
+            <CheckBox x:Name="HotKeyCheck" Margin="0,8,0,0" FontSize="14"
+                      Content="어느 프로그램에서든 단축키로 코르크보드 열기"
+                      Checked="HotKey_Changed" Unchecked="HotKey_Changed" />
+            <StackPanel Orientation="Horizontal" Margin="24,8,0,0">
+                <ComboBox x:Name="HotKeyBox" Width="170" Padding="6,4"
+                          SelectionChanged="HotKeyBox_Changed" />
+                <TextBlock x:Name="HotKeyStatus" Margin="10,0,0,0" VerticalAlignment="Center"
+                           FontSize="12" TextWrapping="Wrap" MaxWidth="270" />
+            </StackPanel>
+            <TextBlock Margin="24,6,0,0" Style="{StaticResource Hint}"
+                       Text="전체화면으로 작업하다가도 바로 열 수 있고, 트레이 아이콘이 숨겨진 아이콘 안에 있어도 상관없습니다." />
+        </StackPanel>
+
+        <!-- storage -->
+        <StackPanel Grid.Row="3" Margin="0,22,0,0">
             <TextBlock Text="메모 저장 위치" Style="{StaticResource SectionTitle}" />
             <TextBlock x:Name="ModeText" Margin="0,6,0,0" Style="{StaticResource Hint}" />
             <Grid Margin="0,6,0,0">

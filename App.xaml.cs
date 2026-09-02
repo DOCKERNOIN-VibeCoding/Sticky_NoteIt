@@ -25,6 +25,11 @@ public partial class App : Application
     private SettingsWindow? _settingsWindow;
     private StorageBinWindow? _binWindow;
     private BoardWindow? _boardWindow;
+    private HotKey? _hotKey;
+
+    /// <summary>Whether the board shortcut is actually held right now, not merely wanted.</summary>
+    private bool _hotKeyHeld;
+
     private Settings _settings = new();
     private DispatcherTimer? _watchdog;
     private DispatcherTimer? _saveTimer;
@@ -58,6 +63,10 @@ public partial class App : Application
         }
 
         BuildTray();
+
+        _hotKey = new HotKey();
+        _hotKey.Pressed += (_, _) => OpenBoard();
+        ApplyHotKey();
 
         _layer = DesktopPin.FindDesktopLayer();
         _layerBounds = DesktopPin.LayerBounds(_layer);
@@ -344,15 +353,36 @@ public partial class App : Application
             return;
         }
 
-        var window = new SettingsWindow(_settings);
+        var window = new SettingsWindow(_settings, _hotKeyHeld);
         window.SettingsChanged += (_, _) =>
         {
             SettingsStore.Save(_settings);
             AutoStart.SetEnabled(_settings.RunAtStartup);
+            ApplyHotKey();
+            window.ShowHotKeyState(_hotKeyHeld);
         };
         window.Closed += (_, _) => _settingsWindow = null;
         _settingsWindow = window;
         window.Show();
+    }
+
+    /// <summary>
+    /// Puts the board shortcut into effect. Windows gives a combination to whichever
+    /// program asked first, so registering is allowed to fail - the settings window
+    /// says so, rather than leaving a shortcut that quietly does nothing.
+    /// </summary>
+    private void ApplyHotKey()
+    {
+        if (_hotKey is null) return;
+
+        if (!_settings.BoardHotKeyEnabled)
+        {
+            _hotKey.Release();
+            _hotKeyHeld = false;
+            return;
+        }
+
+        _hotKeyHeld = _hotKey.Register(HotKeyChoices.Get(_settings.BoardHotKey));
     }
 
     /// <summary>
@@ -370,6 +400,7 @@ public partial class App : Application
     private void ExitApp()
     {
         _watchdog?.Stop();
+        _hotKey?.Dispose();
         NoteStore.Save(_notes);
         if (_tray is not null)
         {

@@ -16,15 +16,21 @@ public partial class SettingsWindow : Window
     /// <summary>Raised when the user changes something; the app saves and applies it.</summary>
     public event EventHandler? SettingsChanged;
 
-    public SettingsWindow(Settings settings)
+    public SettingsWindow(Settings settings, bool hotKeyHeld)
     {
         InitializeComponent();
         _settings = settings;
 
         _loading = true;
         StartupCheck.IsChecked = settings.RunAtStartup;
+        HotKeyCheck.IsChecked = settings.BoardHotKeyEnabled;
+        // Names, not the choice objects: nothing here needs binding, and the list is
+        // internal to the app.
+        foreach (HotKeyChoice choice in HotKeyChoices.All) HotKeyBox.Items.Add(choice.Name);
+        HotKeyBox.SelectedIndex = HotKeyChoices.IndexOf(settings.BoardHotKey);
         _loading = false;
 
+        ShowHotKeyState(hotKeyHeld);
         BuildPalette();
 
         StorageBox.Text = Storage.MemoFolder;
@@ -91,6 +97,36 @@ public partial class SettingsWindow : Window
         if (_loading) return;
         _settings.RunAtStartup = StartupCheck.IsChecked == true;
         SettingsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void HotKey_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        _settings.BoardHotKeyEnabled = HotKeyCheck.IsChecked == true;
+        SettingsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void HotKeyBox_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || HotKeyBox.SelectedIndex < 0) return;
+        _settings.BoardHotKey = HotKeyChoices.All[HotKeyBox.SelectedIndex].Id;
+        SettingsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Says whether the shortcut is actually in hand. Windows gives a combination to
+    /// whichever program asked for it first, so wanting one and holding one are two
+    /// different things and only the app knows which happened.
+    /// </summary>
+    public void ShowHotKeyState(bool held)
+    {
+        bool wanted = _settings.BoardHotKeyEnabled;
+        HotKeyBox.IsEnabled = wanted;
+
+        HotKeyStatus.Text = !wanted ? ""
+            : held ? "사용 중"
+            : "다른 프로그램이 이미 쓰고 있습니다. 다른 조합을 골라 주세요.";
+        HotKeyStatus.Foreground = NotePalette.Brush(held ? "#6E8A5A" : "#B4483C");
     }
 
     private void OpenFolder_Click(object sender, RoutedEventArgs e)

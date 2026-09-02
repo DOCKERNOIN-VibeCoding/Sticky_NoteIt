@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Media;
 
 namespace StickyNoteIt;
@@ -24,6 +25,14 @@ public partial class StorageBinWindow : Window
         InitializeComponent();
         _notes = notes;
         Refresh();
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        // the app's note windows live inside explorer's desktop, so this process is
+        // rarely the foreground one - push the bin to the front explicitly
+        DesktopPin.BringToFront(new WindowInteropHelper(this).Handle);
     }
 
     /// <summary>Rebuilds the list from the note collection.</summary>
