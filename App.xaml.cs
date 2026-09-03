@@ -33,6 +33,11 @@ public partial class App : Application
     private Settings _settings = new();
     private DispatcherTimer? _watchdog;
     private DispatcherTimer? _saveTimer;
+    private DispatcherTimer? _startupTimer;
+
+    /// <summary>Guards against a startup check and a settings-window check overlapping.</summary>
+    private bool _checkingUpdate;
+
     private IntPtr _layer;
     private (int X, int Y, int Width, int Height) _layerBounds;
     private Mutex? _singleInstance;
@@ -84,6 +89,8 @@ public partial class App : Application
         _watchdog = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _watchdog.Tick += Watchdog_Tick;
         _watchdog.Start();
+
+        ScheduleStartupChecks();
 
         SessionEnding += (_, _) => NoteStore.Save(_notes);
     }
@@ -291,7 +298,10 @@ public partial class App : Application
         _tray = new Forms.NotifyIcon
         {
             Icon = BuildTrayIcon(),
-            Text = "StickyNoteIt",
+            // Which build is running is otherwise only visible from inside the
+            // settings window, and the tray icon is the one part of this app that is
+            // always there to point at.
+            Text = $"StickyNoteIt v{Updater.CurrentLabel}",
             Visible = true,
             ContextMenuStrip = menu,
         };
@@ -385,6 +395,180 @@ public partial class App : Application
         _hotKeyHeld = _hotKey.Register(HotKeyChoices.Get(_settings.BoardHotKey));
     }
 
+    // ---- updating ----------------------------------------------------------
+
+    /// <summary>
+    /// The things worth doing once, a few seconds after startup rather than during
+    /// it. The notes are what the user is waiting for, and the network is the one
+    /// part of this app that can take seconds to answer or never answer at all.
+    /// </summary>
+    private void ScheduleStartupChecks()
+    {
+        _startupTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
+        _startupTimer.Tick += async (_, _) =>
+        {
+            _startupTimer!.Stop();
+            OfferToSettlePeekClash();
+            if (_settings.AutoUpdateCheck) await CheckForUpdate(askedByUser: false);
+        };
+        _startupTimer.Start();
+    }
+
+    /// <summary>
+    /// PowerToys' file preview can be set to open on a bare Space whenever the
+    /// desktop is in front - and a note being typed into *is* the desktop, as far as
+    /// Windows is concerned. The result is a file opening and closing by itself while
+    /// the user writes. <see cref="PeekConflict"/> explains why this app cannot
+    /// defend against it and can only offer to turn that one option off.
+    ///
+    /// Asked once. Someone who says no has decided, and being asked again at every
+    /// login would be worse than the clash.
+    /// </summary>
+    private void OfferToSettlePeekClash()
+    {
+        if (_settings.PeekWarningDismissed || !PeekConflict.IsActive()) return;
+
+        bool agreed = AskInFront(
+            "PowerToys의 \"파일 미리 보기\"가 스페이스바로도 열리도록 설정되어 있습니다."
+            + Environment.NewLine + Environment.NewLine
+            + "이 앱의 메모는 바탕화면 안에 붙어 있어서, 메모에 타이핑하는 동안에도 Windows는"
+            + " 바탕화면이 앞에 있다고 봅니다. 그래서 메모에 스페이스를 칠 때마다 바탕화면에서"
+            + " 선택된 파일의 미리보기가 열립니다."
+            + Environment.NewLine + Environment.NewLine
+            + "PowerToys에서 그 \"스페이스바\" 옵션만 꺼 드릴까요?"
+            + " Ctrl+Space 단축키는 그대로 두므로 탐색기에서 쓰시던 미리보기는 그대로 남습니다.",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question) == MessageBoxResult.Yes;
+
+        if (!agreed)
+        {
+            _settings.PeekWarningDismissed = true;
+            SettingsStore.Save(_settings);
+            return;
+        }
+
+        if (PeekConflict.Disable())
+        {
+            AskInFront(
+                "껐습니다. 바로 반영되지 않으면 PowerToys를 다시 시작해 주세요.",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            return;
+        }
+
+        // Nothing was changed, so saying so and not asking again is all that is left -
+        // the setting is PowerToys' to fix, and its own window is where to do it.
+        AskInFront(
+            "설정을 바꾸지 못했습니다."
+            + Environment.NewLine
+            + "PowerToys 설정 → 파일 미리 보기 → 활성화 방법에서 \"스페이스바\"를 꺼 주세요.",
+            MessageBoxButton.OK,
+            MessageBoxImage.Warning);
+
+        _settings.PeekWarningDismissed = true;
+        SettingsStore.Save(_settings);
+    }
+
+    /// <summary>
+    /// Looks in the release folder and, if the user says so, replaces this build with
+    /// what it finds. Returns a line for the settings window to show; empty when
+    /// there is nothing worth saying, which is what an unattended check wants.
+    ///
+    /// Downloading and restarting is never done without asking. "Update itself" and
+    /// "close itself while a sentence is half typed" are different things, and only
+    /// the person at the keyboard knows whether now is a good time.
+    /// </summary>
+    internal async Task<string> CheckForUpdate(bool askedByUser)
+    {
+        if (_checkingUpdate) return "";
+        _checkingUpdate = true;
+
+        try
+        {
+            UpdateLookup lookup = await Updater.LookUpAsync();
+
+            switch (lookup.State)
+            {
+                case UpdateState.UpToDate:
+                    return askedByUser ? $"최신 버전입니다 ({Updater.CurrentLabel})." : "";
+
+                case UpdateState.Unreachable:
+                    return askedByUser ? "업데이트 폴더에 연결하지 못했습니다." : "";
+
+                case UpdateState.ReadOnlyFolder:
+                    return askedByUser
+                        ? "프로그램 폴더에 쓸 수 없어 자동 업데이트를 할 수 없습니다."
+                        : "";
+            }
+
+            Release release = lookup.Release!;
+            if (AskInFront(
+                    $"새 버전 {release.Label}이(가) 있습니다. (지금은 {Updater.CurrentLabel})"
+                    + Environment.NewLine
+                    + "지금 내려받아 설치할까요? 설치가 끝나면 프로그램이 다시 시작됩니다."
+                    + Environment.NewLine + Environment.NewLine
+                    + "메모는 그대로 남습니다.",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Question) != MessageBoxResult.Yes)
+            {
+                return $"새 버전 {release.Label}이(가) 있습니다.";
+            }
+
+            byte[] zip = await Updater.DownloadAsync(release);
+            NoteStore.Save(_notes);           // the swap script restarts us; save first
+            Updater.Apply(zip);
+            ExitApp();
+            return "";
+        }
+        catch (UpdateFailed ex)
+        {
+            AskInFront(ex.Message, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return ex.Message;
+        }
+        finally
+        {
+            _checkingUpdate = false;
+        }
+    }
+
+    /// <summary>
+    /// A question the user will actually see. This app's windows live inside
+    /// explorer's desktop, so the process is rarely the foreground one and a plain
+    /// message box can open *behind* whatever the user is working in - the trap the
+    /// board and the bin fell into until 1.1. The startup check is the worst case:
+    /// nobody is looking at this app when it asks.
+    ///
+    /// So the box is given a top-most owner, which carries it to the front. The owner
+    /// is one pixel at the middle of the screen because a message box centres itself
+    /// on its owner, and an owner parked off-screen would take the box with it.
+    /// </summary>
+    private static MessageBoxResult AskInFront(string text, MessageBoxButton buttons, MessageBoxImage icon)
+    {
+        var owner = new Window
+        {
+            Width = 1,
+            Height = 1,
+            Left = SystemParameters.PrimaryScreenWidth / 2,
+            Top = SystemParameters.PrimaryScreenHeight / 2,
+            WindowStyle = WindowStyle.None,
+            ResizeMode = ResizeMode.NoResize,
+            ShowInTaskbar = false,
+            ShowActivated = false,
+            Topmost = true,
+        };
+
+        owner.Show();
+        try
+        {
+            DesktopPin.BringToFront(new WindowInteropHelper(owner).Handle);
+            return MessageBox.Show(owner, text, "StickyNoteIt 업데이트", buttons, icon);
+        }
+        finally
+        {
+            owner.Close();
+        }
+    }
+
     /// <summary>
     /// The app icon, at the size the notification area asked for. The .ico carries
     /// a frame per size and <see cref="Icon(Stream, Size)"/> picks the nearest one;
@@ -400,6 +584,7 @@ public partial class App : Application
     private void ExitApp()
     {
         _watchdog?.Stop();
+        _startupTimer?.Stop();
         _hotKey?.Dispose();
         NoteStore.Save(_notes);
         if (_tray is not null)

@@ -15,6 +15,16 @@ public sealed class Settings
 
     /// <summary>Which shortcut, by <see cref="HotKeyChoices"/> id.</summary>
     public string BoardHotKey { get; set; } = HotKeyChoices.DefaultId;
+
+    /// <summary>Whether to look in the release folder for a newer build at startup.</summary>
+    public bool AutoUpdateCheck { get; set; } = true;
+
+    /// <summary>
+    /// Set once the user has been told about PowerToys' Space-to-preview option and
+    /// declined to change it. Their answer is kept so the app asks once, not at every
+    /// login. See <see cref="PeekConflict"/>.
+    /// </summary>
+    public bool PeekWarningDismissed { get; set; }
 }
 
 internal static class SettingsStore

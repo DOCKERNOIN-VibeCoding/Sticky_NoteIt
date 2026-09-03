@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="StickyNoteIt 설정"
         Icon="/assets/app.ico"
-        Width="520" Height="580"
+        Width="520" Height="700"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen"
         FontFamily="Malgun Gothic, Segoe UI"
@@ -24,6 +24,7 @@
 
     <Grid Margin="22,18,22,16">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -83,11 +84,26 @@
             </Grid>
         </StackPanel>
 
-        <TextBlock x:Name="VersionText" Grid.Row="5" HorizontalAlignment="Left" VerticalAlignment="Center"
+        <!-- updates -->
+        <StackPanel Grid.Row="4" Margin="0,22,0,0">
+            <TextBlock Text="업데이트" Style="{StaticResource SectionTitle}" />
+            <CheckBox x:Name="UpdateCheck" Margin="0,8,0,0" FontSize="14"
+                      Content="시작할 때 새 버전이 있는지 확인"
+                      Checked="UpdateCheck_Changed" Unchecked="UpdateCheck_Changed" />
+            <StackPanel Orientation="Horizontal" Margin="24,8,0,0">
+                <Button x:Name="UpdateNowButton" Content="지금 확인" Padding="14,5" Click="UpdateNow_Click" />
+                <TextBlock x:Name="UpdateStatus" Margin="10,0,0,0" VerticalAlignment="Center"
+                           FontSize="12" TextWrapping="Wrap" MaxWidth="320" Foreground="#8A8574" />
+            </StackPanel>
+            <TextBlock Margin="24,6,0,0" Style="{StaticResource Hint}"
+                       Text="새 버전을 찾으면 내려받을지 물어봅니다. 설치하면 프로그램이 다시 시작되고, 메모와 설정은 그대로 남습니다." />
+        </StackPanel>
+
+        <TextBlock x:Name="VersionText" Grid.Row="6" HorizontalAlignment="Left" VerticalAlignment="Center"
                    FontSize="12" Foreground="#A19C89" />
-        <TextBlock Grid.Row="5" Text="ⓒ2026 DOCKERNOIN" HorizontalAlignment="Center" VerticalAlignment="Center"
+        <TextBlock Grid.Row="6" Text="ⓒ2026 DOCKERNOIN" HorizontalAlignment="Center" VerticalAlignment="Center"
                    FontSize="11" Foreground="#A19C89" />
-        <Button Grid.Row="5" Content="닫기" HorizontalAlignment="Right" Padding="22,6"
+        <Button Grid.Row="6" Content="닫기" HorizontalAlignment="Right" Padding="22,6"
                 IsDefault="True" IsCancel="True" Click="Close_Click" />
     </Grid>
 </Window>

@@ -24,6 +24,7 @@ public partial class SettingsWindow : Window
         _loading = true;
         StartupCheck.IsChecked = settings.RunAtStartup;
         HotKeyCheck.IsChecked = settings.BoardHotKeyEnabled;
+        UpdateCheck.IsChecked = settings.AutoUpdateCheck;
         // Names, not the choice objects: nothing here needs binding, and the list is
         // internal to the app.
         foreach (HotKeyChoice choice in HotKeyChoices.All) HotKeyBox.Items.Add(choice.Name);
@@ -127,6 +128,33 @@ public partial class SettingsWindow : Window
             : held ? "사용 중"
             : "다른 프로그램이 이미 쓰고 있습니다. 다른 조합을 골라 주세요.";
         HotKeyStatus.Foreground = NotePalette.Brush(held ? "#6E8A5A" : "#B4483C");
+    }
+
+    private void UpdateCheck_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        _settings.AutoUpdateCheck = UpdateCheck.IsChecked == true;
+        SettingsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// A check the user asked for, which is the one that has to answer out loud. The
+    /// release folder is read by scraping a Google page, so "nothing found" and
+    /// "could not read the folder" are both possible and telling them apart is the
+    /// only way to know the feature still works.
+    /// </summary>
+    private async void UpdateNow_Click(object sender, RoutedEventArgs e)
+    {
+        UpdateNowButton.IsEnabled = false;
+        UpdateStatus.Text = "확인하는 중...";
+        try
+        {
+            UpdateStatus.Text = await ((App)Application.Current).CheckForUpdate(askedByUser: true);
+        }
+        finally
+        {
+            UpdateNowButton.IsEnabled = true;
+        }
     }
 
     private void OpenFolder_Click(object sender, RoutedEventArgs e)
