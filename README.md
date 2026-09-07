@@ -1,6 +1,6 @@
 # StickyNoteIt
 
-> **Dev 1.4**
+> **Dev 1.5**
 
 바탕화면에 붙는 포스트잇 메모장. Notezilla처럼 **Win+D로 바탕화면을 보여도 메모가 그대로
 남아 있습니다.**
@@ -79,14 +79,14 @@
 
 1. `dotnet publish -c Release -o publish`
 2. `publish\StickyNoteIt.exe`를 **버전이 들어간 이름의 zip**으로 압축합니다.
-   예: `Sticky_NoteIt_v1.4.zip`
+   예: `Sticky_NoteIt_v1.5.zip`
 3. [배포 폴더](https://drive.google.com/drive/folders/1T506MKk8PviQ-cSH5BZIQcJsD7nytdH8)에
    업로드합니다.
 
 지켜야 할 것은 두 가지뿐입니다.
 
 - **파일 이름에 `v<버전>`이 들어가고 `.zip`으로 끝날 것.** 프로그램은 파일 이름만 읽습니다.
-  `Sticky_NoteIt_v1.4.zip`, `StickyNoteIt_v1.4.1.zip` 모두 됩니다. 버전 비교는 숫자로 하므로
+  `Sticky_NoteIt_v1.5.zip`, `StickyNoteIt_v1.5.1.zip` 모두 됩니다. 버전 비교는 숫자로 하므로
   `v1.10`은 `v1.2`보다 **높습니다.**
 - **폴더가 "링크가 있는 모든 사용자"로 공개되어 있을 것.** 비공개로 바꾸면 확인이 실패합니다.
 

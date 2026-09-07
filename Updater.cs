@@ -122,7 +122,7 @@ internal static class Updater
     {
         if (!Storage.IsPortable) return new UpdateLookup(UpdateState.ReadOnlyFolder, null);
 
-        List<Release>? releases = null;
+        var releases = new List<Release>();
         foreach (string url in ListingUrls)
         {
             string? page = await TryGetStringAsync(url, ct);
@@ -132,12 +132,16 @@ internal static class Updater
             if (releases.Count > 0) break;
         }
 
-        // No page at all is a different answer from a page with nothing newer on it:
-        // the first is worth reporting, the second is the ordinary case.
-        if (releases is null) return new UpdateLookup(UpdateState.Unreachable, null);
+        // Reading nothing is not "the folder is empty". The folder always holds at
+        // least the build that is running, so nothing read means nothing was read:
+        // no network, or Google changed the markup this reader leans on. A page that
+        // answers 200 and parses to nothing is exactly how the scraping breaks, and
+        // answering "up to date" there would be the silent failure this design set
+        // out to avoid - so an empty read is reported as an unreachable folder.
+        if (releases.Count == 0) return new UpdateLookup(UpdateState.Unreachable, null);
 
-        Release? newest = releases.OrderByDescending(r => r.Version).FirstOrDefault();
-        return newest is not null && newest.Version > Current
+        Release newest = releases.OrderByDescending(r => r.Version).First();
+        return newest.Version > Current
             ? new UpdateLookup(UpdateState.Available, newest)
             : new UpdateLookup(UpdateState.UpToDate, null);
     }
@@ -366,9 +370,17 @@ internal static class Updater
             "  ping -n 2 127.0.0.1 >nul",
             ")",
             "",
+            "rem still running after the wait: copying now would write over a",
+            "rem locked exe and leave the folder half replaced, so the installed",
+            "rem build is left exactly as it is - and left running, so there is",
+            "rem nothing to restart",
+            "goto done",
+            "",
             ":swap",
             $"xcopy \"{source}\\*\" \"{destination}\\\" /e /i /y >nul",
             $"start \"\" \"{exe}\"",
+            "",
+            ":done",
             $"rd /s /q \"{work}\" 2>nul",
             "del \"%~f0\"",
             "",
